@@ -259,7 +259,25 @@ def cast_mp3(path, device_name, port=8765, host=None):
                 f"  speaker downloaded the audio from {url}: {'yes' if fetched_by else 'NO'}"
             )
         print("Playing...")
+        last, buffering_since = None, None
         while mc.status.player_state in ("PLAYING", "BUFFERING"):
+            state = mc.status.player_state
+            if state != last:
+                pos = mc.status.current_time or 0
+                print(f"  speaker: {state} at {pos:.0f}s, audio downloaded: {'yes' if fetched_by else 'no'}")
+                last = state
+            if state == "BUFFERING":
+                buffering_since = buffering_since or time.time()
+                if time.time() - buffering_since > 30:
+                    mc.stop()
+                    sys.exit(
+                        "The speaker has been buffering for 30s without playing.\n"
+                        f"  speaker downloaded the audio from {url}: {'yes' if fetched_by else 'NO'}\n"
+                        + ("  It never reached this Mac: check the Mac's firewall and that nothing "
+                           "else uses port 8765." if not fetched_by else "")
+                    )
+            else:
+                buffering_since = None
             time.sleep(1)
         if mc.status.idle_reason == "ERROR":
             sys.exit("The speaker reported an error playing the audio.")
