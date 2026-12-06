@@ -7,9 +7,11 @@ import email.policy
 import imaplib
 import json
 import os
+import shutil
 import socket
 import sys
 import tempfile
+import textwrap
 import threading
 import time
 import urllib.request
@@ -351,9 +353,15 @@ def main():
 
     print(f"Summarizing {len(newsletters)} newsletter(s)...")
     summary = summarize(newsletters)
-    print(summary)
+    print(wrap(summary))
     if not args.dry_run:
         speak(summary, args.save)
+
+
+def wrap(text):
+    """Wrap each paragraph at word boundaries to the terminal width (for reading, not speech)."""
+    width = min(shutil.get_terminal_size().columns, 100)
+    return "\n".join(textwrap.fill(line, width) if line else "" for line in text.splitlines())
 
 
 def speak(text, save=None):
