@@ -195,7 +195,13 @@ def cast_mp3(path, device_name, port=8765, host=None):
     import pychromecast
 
     directory, filename = os.path.split(path)
-    server = ThreadingHTTPServer(("", port), partial(SimpleHTTPRequestHandler, directory=directory))
+    fetched_by = []
+
+    class Handler(SimpleHTTPRequestHandler):
+        def log_message(self, fmt, *args):  # record who downloaded the audio, quietly
+            fetched_by.append(self.client_address[0])
+
+    server = ThreadingHTTPServer(("", port), partial(Handler, directory=directory))
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
     print("Looking for the speaker...")
@@ -225,6 +231,9 @@ def cast_mp3(path, device_name, port=8765, host=None):
         cast.wait(timeout=20)
         if not cast.socket_client.is_connected:
             sys.exit("Found the speaker but couldn't connect to it within 20s.")
+        if cast.status:
+            muted = " (MUTED)" if cast.status.volume_muted else ""
+            print(f"Speaker volume: {cast.status.volume_level:.0%}{muted}")
 
         url = f"http://{lan_ip()}:{port}/{filename}"
         print(f"Asking it to play {url} ...")
@@ -239,11 +248,17 @@ def cast_mp3(path, device_name, port=8765, host=None):
             sys.exit("The speaker accepted the connection but never started playing. "
                      "It may not be able to reach this Mac at " + url)
 
-        print("Playing...")
         # ponytail: polling, switch to a status listener if this ever needs to be responsive
-        deadline = time.time() + 15
+        deadline = time.time() + 20
         while mc.status.player_state not in ("PLAYING", "BUFFERING") and time.time() < deadline:
             time.sleep(0.5)
+        if mc.status.player_state not in ("PLAYING", "BUFFERING"):
+            sys.exit(
+                "The speaker never started playing.\n"
+                f"  player state: {mc.status.player_state}, idle reason: {mc.status.idle_reason}\n"
+                f"  speaker downloaded the audio from {url}: {'yes' if fetched_by else 'NO'}"
+            )
+        print("Playing...")
         while mc.status.player_state in ("PLAYING", "BUFFERING"):
             time.sleep(1)
         if mc.status.idle_reason == "ERROR":
