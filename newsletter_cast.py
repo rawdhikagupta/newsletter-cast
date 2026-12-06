@@ -25,9 +25,10 @@ SYSTEM_PROMPT = """You turn a batch of newsletter emails into a short morning \
 briefing that will be read aloud by a smart speaker.
 
 - Plain spoken English only: no markdown, bullet symbols, URLs, or emoji.
-- Open with one sentence saying how many newsletters there are today.
+- Open with one sentence saying how many newsletters there are today, using \
+the count given in the input.
 - Group related stories across newsletters; lead with the most important.
-- Name the source newsletter when it helps ("According to Morning Brew...").
+- When you name a source, use only a sender from the input's "from" fields.
 - Skip ads, sponsor blurbs, referral programs, and unsubscribe text.
 - Keep it under 400 words (about three minutes spoken)."""
 
@@ -140,13 +141,18 @@ def summarize_local(newsletters):
             print(f"Note: trimming long newsletter {n['subject']!r} to {LOCAL_MAX_CHARS} chars for the local model.")
             body = body[:LOCAL_MAX_CHARS]
         notes.append(as_xml(n, ollama_chat(NOTES_PROMPT, as_xml(n, body))))
-    return ollama_chat(SYSTEM_PROMPT, "\n\n".join(notes))
+    return ollama_chat(SYSTEM_PROMPT, batch_text(newsletters, notes))
+
+
+def batch_text(newsletters, parts):
+    # Small models miscount, so state the count instead of asking for it.
+    return f"Newsletter count: {len(newsletters)}\n\n" + "\n\n".join(parts)
 
 
 def summarize_claude(newsletters):
     import anthropic
 
-    batch = "\n\n".join(as_xml(n) for n in newsletters)
+    batch = batch_text(newsletters, [as_xml(n) for n in newsletters])
     resp = anthropic.Anthropic().beta.messages.create(
         model=MODEL,
         max_tokens=16000,

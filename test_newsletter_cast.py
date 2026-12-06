@@ -54,6 +54,7 @@ def test_summarize_local_is_map_reduce_and_trims():
     assert len(calls) == 3  # one note per newsletter + one briefing
     assert "x" * (nc.LOCAL_MAX_CHARS + 1) not in calls[0][1]
     assert calls[2][0] == nc.SYSTEM_PROMPT and "note1" in calls[2][1] and "note2" in calls[2][1]
+    assert calls[2][1].startswith("Newsletter count: 2")
 
 
 if __name__ == "__main__":
