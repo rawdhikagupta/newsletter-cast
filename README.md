@@ -56,6 +56,7 @@ Set these environment variables:
 newsletter-cast --dry-run           # print the briefing, don't play it
 newsletter-cast                     # summarize and play on CAST_DEVICE
 newsletter-cast --save today.mp3    # also keep the audio file
+newsletter-cast --say "Hello"       # speaker test: skip email and summarizing
 ```
 
 ### Run it every morning

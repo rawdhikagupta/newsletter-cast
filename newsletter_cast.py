@@ -305,7 +305,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--dry-run", action="store_true", help="print the summary, don't cast")
     ap.add_argument("--save", metavar="FILE.mp3", help="also keep the audio file")
+    ap.add_argument("--say", metavar="TEXT", help="skip email and summarizing; just speak TEXT (speaker test)")
     args = ap.parse_args()
+
+    if args.say:
+        return speak(args.say, args.save)
 
     senders = [s.strip().lower() for s in os.environ.get("NEWSLETTER_SENDERS", "").split(",") if s.strip()]
     newsletters = fetch_newsletters(
@@ -323,12 +327,14 @@ def main():
     print(f"Summarizing {len(newsletters)} newsletter(s)...")
     summary = summarize(newsletters)
     print(summary)
-    if args.dry_run:
-        return
+    if not args.dry_run:
+        speak(summary, args.save)
 
+
+def speak(text, save=None):
     with tempfile.TemporaryDirectory() as tmp:
-        mp3 = args.save or os.path.join(tmp, "briefing.mp3")
-        text_to_mp3(summary, mp3)
+        mp3 = save or os.path.join(tmp, "briefing.mp3")
+        text_to_mp3(text, mp3)
         cast_mp3(os.path.abspath(mp3), env("CAST_DEVICE"), host=os.environ.get("CAST_HOST"))
 
 
