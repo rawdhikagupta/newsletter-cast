@@ -209,7 +209,7 @@ def cast_mp3(path, device_name, port=8765, host=None):
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
     print("Looking for the speaker...")
-    browser = None
+    browser = cast = None
     try:
         # Discovery is flaky on some networks; a couple of retries is usually enough.
         for _ in range(3):
@@ -239,6 +239,12 @@ def cast_mp3(path, device_name, port=8765, host=None):
             muted = " (MUTED)" if cast.status.volume_muted else ""
             print(f"Speaker volume: {cast.status.volume_level:.0%}{muted}")
 
+        # A stuck session from an earlier run swallows new requests, so start clean.
+        if cast.app_id and not cast.is_idle:
+            print(f"Closing what's already open on the speaker ({cast.app_display_name})...")
+            cast.quit_app()
+            time.sleep(2)
+
         url = f"http://{lan_ip()}:{port}/{filename}"
         print(f"Asking it to play {url} ...")
         mc = cast.media_controller
@@ -253,13 +259,16 @@ def cast_mp3(path, device_name, port=8765, host=None):
                      "It may not be able to reach this Mac at " + url)
 
         # ponytail: polling, switch to a status listener if this ever needs to be responsive
+        # Only trust status that is about *our* file, not a leftover session.
+        ours = lambda: mc.status.content_id == url
         deadline = time.time() + 20
-        while mc.status.player_state not in ("PLAYING", "BUFFERING") and time.time() < deadline:
+        while not (ours() and mc.status.player_state in ("PLAYING", "BUFFERING")) and time.time() < deadline:
             time.sleep(0.5)
-        if mc.status.player_state not in ("PLAYING", "BUFFERING"):
+        if not (ours() and mc.status.player_state in ("PLAYING", "BUFFERING")):
             sys.exit(
                 "The speaker never started playing.\n"
-                f"  player state: {mc.status.player_state}, idle reason: {mc.status.idle_reason}\n"
+                f"  player state: {mc.status.player_state}, idle reason: {mc.status.idle_reason}, "
+                f"loaded: {mc.status.content_id}\n"
                 f"  speaker downloaded the audio from {url}: {'yes' if fetched_by else 'NO'}"
             )
         print("Playing...")
@@ -287,6 +296,12 @@ def cast_mp3(path, device_name, port=8765, host=None):
             sys.exit("The speaker reported an error playing the audio.")
         print("Done.")
     finally:
+        # Never leave a stuck session behind for the next run (Ctrl+C included).
+        if cast is not None and not cast.is_idle:
+            try:
+                cast.quit_app()
+            except Exception:
+                pass
         if browser:
             browser.stop_discovery()
         server.shutdown()
