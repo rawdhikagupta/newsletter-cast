@@ -198,30 +198,60 @@ def cast_mp3(path, device_name, port=8765, host=None):
     server = ThreadingHTTPServer(("", port), partial(SimpleHTTPRequestHandler, directory=directory))
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
-    # known_hosts asks that IP directly, for networks where multicast discovery fails.
-    casts, browser = pychromecast.get_chromecasts(known_hosts=[host] if host else None)
+    print("Looking for the speaker...")
+    browser = None
     try:
-        matches = [c for c in casts if same_name(c.cast_info.friendly_name, device_name)]
-        if host and not matches and casts:
-            matches = casts  # an explicit IP wins over the name
-        if not matches:
+        # Discovery is flaky on some networks; a couple of retries is usually enough.
+        for _ in range(3):
+            if browser:
+                browser.stop_discovery()
+            # known_hosts asks that IP directly, for networks where multicast discovery fails.
+            casts, browser = pychromecast.get_chromecasts(known_hosts=[host] if host else None)
+            matches = [c for c in casts if same_name(c.cast_info.friendly_name, device_name)]
+            if host and not matches and casts:
+                matches = casts  # an explicit IP wins over the name
+            if matches:
+                break
+        else:
             found = ", ".join(c.cast_info.friendly_name for c in casts) or "none"
             hint = "" if casts else (
                 " If `ping <speaker IP>` says 'No route to host', macOS is blocking this app:"
                 " allow it under System Settings > Privacy & Security > Local Network."
             )
             sys.exit(f"No Google Home named {device_name!r} on this network (found: {found}).{hint}")
+
         cast = matches[0]
-        cast.wait()
+        print(f"Connecting to {cast.cast_info.friendly_name} ({cast.cast_info.host})...")
+        cast.wait(timeout=20)
+        if not cast.socket_client.is_connected:
+            sys.exit("Found the speaker but couldn't connect to it within 20s.")
+
+        url = f"http://{lan_ip()}:{port}/{filename}"
+        print(f"Asking it to play {url} ...")
         mc = cast.media_controller
-        mc.play_media(f"http://{lan_ip()}:{port}/{filename}", "audio/mpeg")
-        mc.block_until_active()
+        # BUFFERED, not the default LIVE: it's a finite file, and Home Minis stall on LIVE.
+        mc.play_media(url, "audio/mpeg", stream_type="BUFFERED", title="Newsletter briefing")
+        try:
+            mc.block_until_active(timeout=20)
+        except Exception:
+            pass
+        if not mc.is_active:
+            sys.exit("The speaker accepted the connection but never started playing. "
+                     "It may not be able to reach this Mac at " + url)
+
+        print("Playing...")
         # ponytail: polling, switch to a status listener if this ever needs to be responsive
-        time.sleep(3)
+        deadline = time.time() + 15
+        while mc.status.player_state not in ("PLAYING", "BUFFERING") and time.time() < deadline:
+            time.sleep(0.5)
         while mc.status.player_state in ("PLAYING", "BUFFERING"):
             time.sleep(1)
+        if mc.status.idle_reason == "ERROR":
+            sys.exit("The speaker reported an error playing the audio.")
+        print("Done.")
     finally:
-        browser.stop_discovery()
+        if browser:
+            browser.stop_discovery()
         server.shutdown()
 
 
