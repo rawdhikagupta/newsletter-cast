@@ -179,6 +179,12 @@ def lan_ip():
         return s.getsockname()[0]
 
 
+def same_name(a, b):
+    # Phones name devices with curly apostrophes (Radhika’s); people type straight ones.
+    norm = lambda s: s.replace("’", "'").replace("‘", "'").casefold().strip()
+    return norm(a) == norm(b)
+
+
 def text_to_mp3(text, path):
     from gtts import gTTS
 
@@ -192,11 +198,13 @@ def cast_mp3(path, device_name, port=8765):
     server = ThreadingHTTPServer(("", port), partial(SimpleHTTPRequestHandler, directory=directory))
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
-    casts, browser = pychromecast.get_listed_chromecasts(friendly_names=[device_name])
+    casts, browser = pychromecast.get_chromecasts()
     try:
-        if not casts:
-            sys.exit(f"No Google Home named {device_name!r} found on this network.")
-        cast = casts[0]
+        matches = [c for c in casts if same_name(c.cast_info.friendly_name, device_name)]
+        if not matches:
+            found = ", ".join(c.cast_info.friendly_name for c in casts) or "none"
+            sys.exit(f"No Google Home named {device_name!r} on this network (found: {found}).")
+        cast = matches[0]
         cast.wait()
         mc = cast.media_controller
         mc.play_media(f"http://{lan_ip()}:{port}/{filename}", "audio/mpeg")

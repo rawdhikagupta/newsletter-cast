@@ -1,7 +1,12 @@
 from datetime import date
 from email.message import EmailMessage
 
-from newsletter_cast import html_to_text, imap_date, is_newsletter, message_text
+from newsletter_cast import html_to_text, imap_date, is_newsletter, message_text, same_name
+
+
+def test_same_name_ignores_apostrophe_style_and_case():
+    assert same_name("Radhika’s mini", "radhika's Mini")
+    assert not same_name("Radhika’s mini", "Living Room")
 
 
 def make_msg(sender="news@example.com", unsubscribe=True, html=None, plain=None):
