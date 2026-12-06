@@ -1,0 +1,46 @@
+from datetime import date
+from email.message import EmailMessage
+
+from newsletter_cast import html_to_text, imap_date, is_newsletter, message_text
+
+
+def make_msg(sender="news@example.com", unsubscribe=True, html=None, plain=None):
+    msg = EmailMessage()
+    msg["From"] = sender
+    msg["Subject"] = "Today"
+    if unsubscribe:
+        msg["List-Unsubscribe"] = "<mailto:unsub@example.com>"
+    if plain:
+        msg.set_content(plain)
+    if html:
+        msg.add_alternative(html, subtype="html") if plain else msg.set_content(html, subtype="html")
+    return msg
+
+
+def test_html_to_text_drops_scripts_and_styles():
+    html = "<html><head><title>x</title><style>p{}</style></head><body><p>Hello</p><script>evil()</script> <b>world</b></body></html>"
+    assert html_to_text(html) == "Hello world"
+
+
+def test_imap_date_is_english_regardless_of_locale():
+    assert imap_date(date(2026, 3, 5)) == "05-Mar-2026"
+
+
+def test_is_newsletter():
+    assert is_newsletter(make_msg(plain="hi"))
+    assert not is_newsletter(make_msg(unsubscribe=False, plain="hi"))
+    # explicit sender list overrides the header heuristic
+    assert is_newsletter(make_msg(unsubscribe=False, plain="hi"), senders=["example.com"])
+    assert not is_newsletter(make_msg(plain="hi"), senders=["other.com"])
+
+
+def test_message_text_prefers_plain_then_html():
+    assert message_text(make_msg(plain="plain body", html="<p>html body</p>")) == "plain body"
+    assert message_text(make_msg(html="<p>html <i>body</i></p>")) == "html body"
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+    print("all tests passed")
