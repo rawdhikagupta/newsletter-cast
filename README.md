@@ -61,13 +61,47 @@ newsletter-cast --say "Hello"       # speaker test: skip email and summarizing
 
 ### Run it every morning
 
-macOS/Linux cron, 7:30 every day (`crontab -e`):
+**macOS (launchd, recommended).** Unlike cron, launchd runs a missed job when the Mac wakes up. Save this as `~/Library/LaunchAgents/com.newsletter-cast.daily.plist`, replacing `/path/to/newsletter-cast` and the path to `newsletter-cast` (from `which newsletter-cast`):
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.newsletter-cast.daily</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/zsh</string><string>-c</string>
+    <string>cd /path/to/newsletter-cast &amp;&amp; source .env &amp;&amp; /path/to/bin/newsletter-cast</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>7</integer><key>Minute</key><integer>30</integer></dict>
+  <key>StandardOutPath</key><string>/path/to/newsletter-cast/cast.log</string>
+  <key>StandardErrorPath</key><string>/path/to/newsletter-cast/cast.log</string>
+</dict>
+</plist>
+```
+
+```bash
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.newsletter-cast.daily.plist   # enable
+launchctl kickstart gui/$(id -u)/com.newsletter-cast.daily                                # run once now to test
+launchctl bootout gui/$(id -u)/com.newsletter-cast.daily                                  # disable
+```
+
+If you use the local model, keep Ollama running at login: `brew services start ollama`.
+
+**Linux (cron).** For 7:30 every day, add this with `crontab -e`:
 
 ```
 30 7 * * * cd /path/to/newsletter-cast && . ./.env && newsletter-cast >> cast.log 2>&1
 ```
 
 Here `.env` holds `export VAR=value` lines. Keep it out of git; it's already in `.gitignore`.
+
+### Troubleshooting
+
+- **"No Google Home named … found"**: set `CAST_HOST` to the speaker's IP. If `ping <speaker IP>` says *No route to host*, macOS is blocking the app you ran it from: allow it under System Settings → Privacy & Security → Local Network, then quit and reopen it.
+- **The speaker is silent or stuck**: run `newsletter-cast --say "test"`. It skips email and summarizing, and its output shows the speaker's volume, its state, and whether it downloaded the audio.
 
 ## Development
 
