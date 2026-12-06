@@ -18,7 +18,7 @@ Inbox (IMAP) ──► newsletters ──► Claude ──► briefing text ─�
 
 ## Setup
 
-Requires Python 3.10+, and the computer and the Google Home must be on the same Wi-Fi network.
+Requires Python 3.11+, and the computer and the Google Home must be on the same Wi-Fi network.
 
 ```bash
 git clone https://github.com/rawdhikagupta/newsletter-cast
