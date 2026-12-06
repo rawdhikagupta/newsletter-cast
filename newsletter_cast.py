@@ -201,7 +201,11 @@ def cast_mp3(path, device_name, port=8765, host=None):
         def log_message(self, fmt, *args):  # record who downloaded the audio, quietly
             fetched_by.append(self.client_address[0])
 
-    server = ThreadingHTTPServer(("", port), partial(Handler, directory=directory))
+    class Server(ThreadingHTTPServer):
+        def handle_error(self, request, client_address):
+            pass  # clients hanging up mid-file (seeking, closing) is normal for audio
+
+    server = Server(("", port), partial(Handler, directory=directory))
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
     print("Looking for the speaker...")
@@ -264,7 +268,7 @@ def cast_mp3(path, device_name, port=8765, host=None):
             state = mc.status.player_state
             if state != last:
                 pos = mc.status.current_time or 0
-                print(f"  speaker: {state} at {pos:.0f}s, audio downloaded: {'yes' if fetched_by else 'no'}")
+                print(f"  speaker: {state} at {pos:.0f}s, audio downloaded by: {', '.join(sorted(set(fetched_by))) or 'nobody yet'}")
                 last = state
             if state == "BUFFERING":
                 buffering_since = buffering_since or time.time()
