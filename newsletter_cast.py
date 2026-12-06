@@ -93,8 +93,18 @@ def fetch_newsletters(host, user, password, folder="INBOX", days=1, senders=()):
     with imaplib.IMAP4_SSL(host) as imap:
         imap.login(user, password)
         imap.select(f'"{folder}"', readonly=True)  # never marks mail as read
-        _, data = imap.search(None, "SINCE", since)
-        for num in data[0].split():
+        if senders:
+            # Let the server filter by sender (substring match, same as is_newsletter)
+            # instead of downloading every email in the window.
+            nums = set()
+            for s in senders:
+                _, data = imap.search(None, "SINCE", since, "FROM", f'"{s}"')
+                nums.update(data[0].split())
+            nums = sorted(nums, key=int)
+        else:
+            _, data = imap.search(None, "SINCE", since)
+            nums = data[0].split()
+        for num in nums:
             _, msg_data = imap.fetch(num, "(BODY.PEEK[])")
             msg = email.message_from_bytes(msg_data[0][1], policy=email.policy.default)
             if is_newsletter(msg, senders):
