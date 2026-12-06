@@ -98,7 +98,9 @@ def fetch_newsletters(host, user, password, folder="INBOX", days=1, senders=()):
             _, msg_data = imap.fetch(num, "(BODY.PEEK[])")
             msg = email.message_from_bytes(msg_data[0][1], policy=email.policy.default)
             if is_newsletter(msg, senders):
-                out.append({"from": str(msg["From"]), "subject": str(msg["Subject"]),
+                sender = msg["From"].addresses[0] if msg["From"] and msg["From"].addresses else None
+                out.append({"from": (sender.display_name or sender.addr_spec) if sender else "unknown",
+                            "subject": str(msg["Subject"]),
                             "body": message_text(msg)})
     return out
 
@@ -120,7 +122,8 @@ def ollama_chat(system, user):
     body = json.dumps({
         "model": os.environ.get("OLLAMA_MODEL", "llama3.2:3b"),
         "stream": False,
-        "options": {"num_ctx": 8192},
+        # temperature 0: small models invent names and facts at the default
+        "options": {"num_ctx": 8192, "temperature": 0},
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
     }).encode()
     req = urllib.request.Request(f"{host}/api/chat", body, {"Content-Type": "application/json"})
