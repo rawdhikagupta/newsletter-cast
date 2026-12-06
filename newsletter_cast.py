@@ -5,12 +5,14 @@ import argparse
 import email
 import email.policy
 import imaplib
+import json
 import os
 import socket
 import sys
 import tempfile
 import threading
 import time
+import urllib.request
 from datetime import date, timedelta
 from functools import partial
 from html.parser import HTMLParser
@@ -28,6 +30,13 @@ briefing that will be read aloud by a smart speaker.
 - Name the source newsletter when it helps ("According to Morning Brew...").
 - Skip ads, sponsor blurbs, referral programs, and unsubscribe text.
 - Keep it under 400 words (about three minutes spoken)."""
+
+NOTES_PROMPT = """Summarize this one newsletter as 3 to 6 short plain-text \
+sentences covering its main stories. Skip ads, sponsors, and unsubscribe text. \
+Output only the sentences."""
+
+# Small local models have small context windows; ~24k chars ≈ 6k tokens.
+LOCAL_MAX_CHARS = 24_000
 
 
 # ---------- email ----------
@@ -95,13 +104,49 @@ def fetch_newsletters(host, user, password, folder="INBOX", days=1, senders=()):
 
 # ---------- summarize ----------
 
+def as_xml(n, body=None):
+    return f"<newsletter from=\"{n['from']}\" subject=\"{n['subject']}\">\n{body or n['body']}\n</newsletter>"
+
+
 def summarize(newsletters):
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        return summarize_claude(newsletters)
+    return summarize_local(newsletters)
+
+
+def ollama_chat(system, user):
+    host = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
+    body = json.dumps({
+        "model": os.environ.get("OLLAMA_MODEL", "llama3.2:3b"),
+        "stream": False,
+        "options": {"num_ctx": 8192},
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+    }).encode()
+    req = urllib.request.Request(f"{host}/api/chat", body, {"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=600) as r:
+            return json.load(r)["message"]["content"].strip()
+    except urllib.error.URLError as e:
+        sys.exit(f"Can't reach Ollama at {host} ({e.reason}). Is it running? Try: ollama serve")
+
+
+def summarize_local(newsletters):
+    """Map-reduce: one short note per newsletter, then one briefing from the notes,
+    so each call fits a small model's context window."""
+    notes = []
+    for n in newsletters:
+        body = n["body"]
+        if len(body) > LOCAL_MAX_CHARS:
+            print(f"Note: trimming long newsletter {n['subject']!r} to {LOCAL_MAX_CHARS} chars for the local model.")
+            body = body[:LOCAL_MAX_CHARS]
+        notes.append(as_xml(n, ollama_chat(NOTES_PROMPT, as_xml(n, body))))
+    return ollama_chat(SYSTEM_PROMPT, "\n\n".join(notes))
+
+
+def summarize_claude(newsletters):
     import anthropic
 
-    batch = "\n\n".join(
-        f"<newsletter from=\"{n['from']}\" subject=\"{n['subject']}\">\n{n['body']}\n</newsletter>"
-        for n in newsletters
-    )
+    batch = "\n\n".join(as_xml(n) for n in newsletters)
     resp = anthropic.Anthropic().beta.messages.create(
         model=MODEL,
         max_tokens=16000,

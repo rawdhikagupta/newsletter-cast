@@ -13,7 +13,9 @@ Inbox (IMAP) ──► newsletters ──► Claude ──► briefing text ─�
 ## How it works
 
 1. **Fetch.** Connects to your mailbox read-only (nothing is marked as read) and picks emails from the last `LOOKBACK_DAYS`. An email counts as a newsletter if it has a `List-Unsubscribe` header, or if its sender matches `NEWSLETTER_SENDERS` when you set that.
-2. **Summarize.** Sends the batch to Claude (`claude-opus-5-5`) with a prompt tuned for listening: no markdown or URLs, related stories grouped, ads skipped.
+2. **Summarize.** Turns the batch into a briefing written for listening: no markdown or URLs, related stories grouped, ads skipped. It uses one of two backends:
+   - **Local (default, free).** Any [Ollama](https://ollama.com) model, `llama3.2:3b` unless you set another. To fit a small model's context window it writes a short note on each newsletter, then writes the briefing from those notes.
+   - **Claude.** Used automatically when `ANTHROPIC_API_KEY` is set. It sends the whole batch to `claude-opus-5-5` in a single call.
 3. **Speak.** Converts the text to mp3 with gTTS, serves it from a tiny local HTTP server, and casts it to your speaker with `pychromecast`.
 
 ## Setup
@@ -24,13 +26,19 @@ Requires Python 3.11+, and the computer and the Google Home must be on the same 
 git clone https://github.com/rawdhikagupta/newsletter-cast
 cd newsletter-cast
 pip install .
+
+# For the free local backend:
+brew install ollama && brew services start ollama
+ollama pull llama3.2:3b
 ```
 
 Set these environment variables:
 
 | Variable | Required | Default | Notes |
 |---|---|---|---|
-| `ANTHROPIC_API_KEY` | yes | | From console.anthropic.com |
+| `ANTHROPIC_API_KEY` | no | | Set it to use Claude instead of a local model. Get one at console.anthropic.com |
+| `OLLAMA_MODEL` | no | `llama3.2:3b` | Any pulled Ollama model, e.g. `qwen2.5:7b` if you have 16 GB+ RAM |
+| `OLLAMA_HOST` | no | `http://localhost:11434` | |
 | `IMAP_USER` | yes | | Your email address |
 | `IMAP_PASSWORD` | yes | | An **app password**, not your normal password (see below) |
 | `CAST_DEVICE` | yes | | The speaker's name in the Google Home app, e.g. `Living Room speaker` |

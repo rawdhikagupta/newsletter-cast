@@ -39,6 +39,23 @@ def test_message_text_prefers_plain_then_html():
     assert message_text(make_msg(html="<p>html <i>body</i></p>")) == "html body"
 
 
+def test_summarize_local_is_map_reduce_and_trims():
+    import newsletter_cast as nc
+
+    calls = []
+    real = nc.ollama_chat
+    nc.ollama_chat = lambda system, user: calls.append((system, user)) or f"note{len(calls)}"
+    try:
+        news = [{"from": "a", "subject": "A", "body": "x" * (nc.LOCAL_MAX_CHARS + 100)},
+                {"from": "b", "subject": "B", "body": "short"}]
+        assert nc.summarize_local(news) == "note3"
+    finally:
+        nc.ollama_chat = real
+    assert len(calls) == 3  # one note per newsletter + one briefing
+    assert "x" * (nc.LOCAL_MAX_CHARS + 1) not in calls[0][1]
+    assert calls[2][0] == nc.SYSTEM_PROMPT and "note1" in calls[2][1] and "note2" in calls[2][1]
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
