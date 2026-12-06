@@ -191,19 +191,26 @@ def text_to_mp3(text, path):
     gTTS(text, lang="en").save(path)
 
 
-def cast_mp3(path, device_name, port=8765):
+def cast_mp3(path, device_name, port=8765, host=None):
     import pychromecast
 
     directory, filename = os.path.split(path)
     server = ThreadingHTTPServer(("", port), partial(SimpleHTTPRequestHandler, directory=directory))
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
-    casts, browser = pychromecast.get_chromecasts()
+    # known_hosts asks that IP directly, for networks where multicast discovery fails.
+    casts, browser = pychromecast.get_chromecasts(known_hosts=[host] if host else None)
     try:
         matches = [c for c in casts if same_name(c.cast_info.friendly_name, device_name)]
+        if host and not matches and casts:
+            matches = casts  # an explicit IP wins over the name
         if not matches:
             found = ", ".join(c.cast_info.friendly_name for c in casts) or "none"
-            sys.exit(f"No Google Home named {device_name!r} on this network (found: {found}).")
+            hint = "" if casts else (
+                " If `ping <speaker IP>` says 'No route to host', macOS is blocking this app:"
+                " allow it under System Settings > Privacy & Security > Local Network."
+            )
+            sys.exit(f"No Google Home named {device_name!r} on this network (found: {found}).{hint}")
         cast = matches[0]
         cast.wait()
         mc = cast.media_controller
@@ -255,7 +262,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         mp3 = args.save or os.path.join(tmp, "briefing.mp3")
         text_to_mp3(summary, mp3)
-        cast_mp3(os.path.abspath(mp3), env("CAST_DEVICE"))
+        cast_mp3(os.path.abspath(mp3), env("CAST_DEVICE"), host=os.environ.get("CAST_HOST"))
 
 
 if __name__ == "__main__":

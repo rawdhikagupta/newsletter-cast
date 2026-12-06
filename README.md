@@ -42,6 +42,7 @@ Set these environment variables:
 | `IMAP_USER` | yes | | Your email address |
 | `IMAP_PASSWORD` | yes | | An **app password**, not your normal password (see below) |
 | `CAST_DEVICE` | yes | | The speaker's name in the Google Home app, e.g. `Living Room speaker` |
+| `CAST_HOST` | no | | The speaker's IP address. Set it if the speaker isn't found automatically; the Google Home app shows it under device settings → Device information |
 | `IMAP_HOST` | no | `imap.gmail.com` | iCloud: `imap.mail.me.com`, Outlook: `outlook.office365.com` |
 | `IMAP_FOLDER` | no | `INBOX` | e.g. a Gmail label such as `Newsletters` |
 | `NEWSLETTER_SENDERS` | no | | Comma-separated sender fragments, e.g. `morningbrew.com,substack.com` |
