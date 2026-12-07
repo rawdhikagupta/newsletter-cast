@@ -103,6 +103,16 @@ Here `.env` holds `export VAR=value` lines. Keep it out of git; it's already in 
 - **"No Google Home named … found"**: set `CAST_HOST` to the speaker's IP. If `ping <speaker IP>` says *No route to host*, macOS is blocking the app you ran it from: allow it under System Settings → Privacy & Security → Local Network, then quit and reopen it.
 - **The speaker is silent or stuck**: run `newsletter-cast --say "test"`. It skips email and summarizing, and its output shows the speaker's volume, its state, and whether it downloaded the audio.
 
+## Use it from an AI agent
+
+[skills/newsletter-cast/SKILL.md](skills/newsletter-cast/SKILL.md) is an agent skill. It teaches Claude Code (or any agent that supports SKILL.md) to install, configure, run, troubleshoot and schedule newsletter-cast. To install it for Claude Code:
+
+```bash
+mkdir -p ~/.claude/skills && cp -r skills/newsletter-cast ~/.claude/skills/
+```
+
+Then ask your agent something like *"read my newsletters out loud on my Google Home"*.
+
 ## Development
 
 ```bash
