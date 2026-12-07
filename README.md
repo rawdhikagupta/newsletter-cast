@@ -47,6 +47,7 @@ Set these environment variables:
 | `IMAP_FOLDER` | no | `INBOX` | e.g. a Gmail label such as `Newsletters` |
 | `NEWSLETTER_SENDERS` | no | | Comma-separated sender fragments, e.g. `morningbrew.com,substack.com` |
 | `LOOKBACK_DAYS` | no | `1` | |
+| `TTS_SPEED` | no | `1.0` | Speech speed, 0.5–2.0, e.g. `1.25`. Anything other than 1 needs ffmpeg (`brew install ffmpeg`) |
 
 **App passwords:** Gmail: turn on 2-Step Verification, then create one at myaccount.google.com/apppasswords. iCloud: create one at appleid.apple.com under Sign-In and Security.
 

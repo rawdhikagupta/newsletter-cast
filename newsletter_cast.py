@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import socket
+import subprocess
 import sys
 import tempfile
 import textwrap
@@ -197,10 +198,34 @@ def same_name(a, b):
     return norm(a) == norm(b)
 
 
-def text_to_mp3(text, path):
+def text_to_mp3(text, path, speed=1.0):
     from gtts import gTTS
 
-    gTTS(text, lang="en").save(path)
+    if speed == 1.0:
+        gTTS(text, lang="en").save(path)
+        return
+    raw = path + ".raw.mp3"
+    gTTS(text, lang="en").save(raw)
+    change_speed(raw, path, speed)
+    os.remove(raw)
+
+
+def find_ffmpeg():
+    # launchd/cron jobs get a bare PATH without Homebrew, so check its usual homes too.
+    for candidate in (shutil.which("ffmpeg"), "/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"):
+        if candidate and os.path.exists(candidate):
+            return candidate
+    sys.exit("TTS_SPEED needs ffmpeg (brew install ffmpeg), or set TTS_SPEED=1.")
+
+
+def change_speed(src, dst, speed):
+    """Speed up or slow down speech without changing pitch (ffmpeg atempo)."""
+    if not 0.5 <= speed <= 2.0:
+        sys.exit(f"TTS_SPEED must be between 0.5 and 2.0, got {speed}.")
+    subprocess.run(
+        [find_ffmpeg(), "-v", "error", "-y", "-i", src, "-filter:a", f"atempo={speed}", dst],
+        check=True,
+    )
 
 
 def cast_mp3(path, device_name, port=8765, host=None):
@@ -367,7 +392,7 @@ def wrap(text):
 def speak(text, save=None):
     with tempfile.TemporaryDirectory() as tmp:
         mp3 = save or os.path.join(tmp, "briefing.mp3")
-        text_to_mp3(text, mp3)
+        text_to_mp3(text, mp3, speed=float(os.environ.get("TTS_SPEED", "1.0")))
         cast_mp3(os.path.abspath(mp3), env("CAST_DEVICE"), host=os.environ.get("CAST_HOST"))
 
 

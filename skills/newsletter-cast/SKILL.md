@@ -40,6 +40,7 @@ Settings are environment variables kept in a `.env` file in the repo (gitignored
 | `CAST_HOST` | Optional: the speaker's IP address, for when it isn't found automatically |
 | `NEWSLETTER_SENDERS` | **Strongly recommended.** Comma-separated sender fragments, e.g. `substack.com,news@daily.therundown.ai`. Without it, every email with an unsubscribe header counts, which includes promotions; that is slow and produces poor briefings |
 | `LOOKBACK_DAYS` | Default `1` |
+| `TTS_SPEED` | Speech speed 0.5–2.0 (default `1.0`; `1.25` suits most listeners). Values other than 1 need ffmpeg |
 | `OLLAMA_MODEL` | Default `llama3.2:3b`; `qwen2.5:7b` gives better briefings on machines with 16 GB+ RAM |
 | `ANTHROPIC_API_KEY` | Optional; when set, Claude is used instead of Ollama |
 
