@@ -1,0 +1,3 @@
+Good morning, here's your briefing for today. There's one newsletter to cover.
+
+Big Tech companies, including Apple, Google, and OpenAI, are warning organizations to adopt quantum-proof encryption immediately. This comes after new discoveries made by AI labs affected some of the encryption in use today. The discoveries suggest that AI could potentially threaten today's encryption sooner than expected. US agencies have stated that the findings pose no immediate and widespread threat, but the UK's cyber agency has described the discovery as "new" and "valid".

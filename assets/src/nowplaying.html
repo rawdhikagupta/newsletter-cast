@@ -1,0 +1,41 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="_base.css"><style>
+body { display: flex; align-items: center; padding: 0 64px; gap: 40px; }
+.stage { width: 470px; display: flex; flex-direction: column; align-items: center; gap: 26px; }
+.when { font-size: 22px; font-weight: 700; color: #FDBA74; letter-spacing: .02em; }
+.card { flex: 1; background: #FFF7ED; color: #1E1B4B; border-radius: 28px; padding: 30px 34px 22px;
+        box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+.now { font-size: 14px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #C2410C; margin-bottom: 14px; }
+.card p { font-size: 18.5px; line-height: 1.5; }
+.card p + p { margin-top: 10px; }
+.wave { height: 84px; margin-top: 14px; }   /* ffmpeg draws the live waveform here */
+.meta { padding-top: 12px; border-top: 1px solid #FED7AA; display: flex; justify-content: space-between;
+        font-size: 14px; color: #6366F1; font-weight: 600; }
+</style></head><body>
+<div class="stage">
+  <svg width="420" height="380" viewBox="0 0 420 380" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="fab" x1="0" x2="1"><stop offset="0" stop-color="#3730A3"/><stop offset=".55" stop-color="#4F46E5"/><stop offset="1" stop-color="#312E81"/></linearGradient>
+      <pattern id="mesh" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.3" fill="#1E1B4B" opacity=".35"/></pattern>
+    </defs>
+    <ellipse cx="150" cy="340" rx="118" ry="18" fill="#000" opacity=".25"/>
+    <path d="M40 150 v170 a110 26 0 0 0 220 0 v-170 z" fill="url(#fab)"/>
+    <path d="M40 150 v170 a110 26 0 0 0 220 0 v-170 z" fill="url(#mesh)"/>
+    <path d="M40 92 v58 a110 26 0 0 0 220 0 v-58 z" fill="#FFF7ED"/>
+    <ellipse cx="150" cy="92" rx="110" ry="26" fill="#FFFFFF"/>
+    <g fill="#F97316"><circle cx="120" cy="92" r="5"/><circle cx="140" cy="92" r="5"/><circle cx="160" cy="92" r="5"/><circle cx="180" cy="92" r="5"/></g>
+    <g fill="none" stroke-linecap="round" stroke-width="14">
+      <path d="M 298 168 A 60 60 0 0 1 298 252" stroke="#FED7AA"/>
+      <path d="M 324 138 A 100 100 0 0 1 324 282" stroke="#FDBA74"/>
+      <path d="M 350 108 A 140 140 0 0 1 350 312" stroke="#FB923C"/>
+    </g>
+  </svg>
+  <div class="when">☀️ 9:00 AM · every morning</div>
+</div>
+<div class="card">
+  <div class="now">🔊 Now playing · The Rundown AI</div>
+  <p>Good morning, here's your briefing for today. There's one newsletter to cover.</p>
+  <p>Big Tech companies, including Apple, Google, and OpenAI, are warning organizations to adopt quantum-proof encryption immediately. This comes after new discoveries made by AI labs affected some of the encryption in use today. The discoveries suggest that AI could potentially threaten today's encryption sooner than expected…</p>
+  <div class="wave"></div>
+  <div class="meta"><span>Summarized locally · Llama 3.2 3B</span><span>1.25× speed</span></div>
+</div>
+</body></html>

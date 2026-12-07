@@ -1,0 +1,4 @@
+* { box-sizing: border-box; margin: 0; }
+body { width: 1280px; height: 720px; overflow: hidden; color: #EEF2FF;
+       font-family: -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif;
+       background: radial-gradient(120% 90% at 0% 0%, #4338CA 0%, #1E1B4B 62%); }
