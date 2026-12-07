@@ -1,0 +1,46 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1280px; height: 720px; overflow: hidden;
+         font-family: -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif;
+         background: radial-gradient(120% 90% at 0% 0%, #4338CA 0%, #1E1B4B 62%); color: #EEF2FF;
+         display: flex; align-items: center; gap: 56px; padding: 0 72px; }
+  .left { flex: 1.05; }
+  .brand { display: flex; align-items: center; gap: 20px; margin-bottom: 30px; }
+  .brand img { width: 84px; height: 84px; }
+  .brand h1 { font-size: 46px; letter-spacing: -0.5px; font-weight: 700; }
+  .tag { font-size: 40px; line-height: 1.18; font-weight: 700; letter-spacing: -0.6px; margin-bottom: 22px; }
+  .tag em { font-style: normal; color: #FDBA74; }
+  .sub { font-size: 21px; line-height: 1.5; color: #C7D2FE; margin-bottom: 34px; max-width: 560px; }
+  .steps { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 600; }
+  .chip { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18);
+          padding: 10px 16px; border-radius: 999px; white-space: nowrap; }
+  .arrow { color: #FDBA74; font-size: 20px; }
+  .card { flex: 0.95; background: #FFF7ED; color: #1E1B4B; border-radius: 28px; padding: 34px 36px;
+          box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+  .now { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 700;
+         letter-spacing: .08em; text-transform: uppercase; color: #C2410C; margin-bottom: 18px; }
+  .bars { display: flex; gap: 4px; align-items: flex-end; height: 18px; }
+  .bars i { width: 4px; background: #F97316; border-radius: 2px; }
+  .card p { font-size: 20px; line-height: 1.55; }
+  .card p + p { margin-top: 14px; }
+  .meta { margin-top: 24px; padding-top: 18px; border-top: 1px solid #FED7AA;
+          display: flex; justify-content: space-between; font-size: 15px; color: #6366F1; font-weight: 600; }
+</style></head><body>
+  <div class="left">
+    <div class="brand"><img src="../logo.svg" alt=""><h1>newsletter-cast</h1></div>
+    <div class="tag">Your newsletters,<br><em>read aloud</em> on your<br>Google Home.</div>
+    <div class="sub">An agent skill that pulls the day's newsletters from your inbox, writes a short spoken briefing with a free local LLM or Claude, and plays it on your speaker every morning.</div>
+    <div class="steps">
+      <span class="chip">📥 Inbox</span><span class="arrow">→</span>
+      <span class="chip">✍️ Briefing</span><span class="arrow">→</span>
+      <span class="chip">🔊 Speaker</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="now"><span class="bars"><i style="height:8px"></i><i style="height:16px"></i><i style="height:11px"></i><i style="height:18px"></i></span>Now playing · 9:00 AM briefing</div>
+    <p>Good morning, here's your briefing for today. There's one newsletter to cover.</p>
+    <p>Big Tech companies, including Apple, Google, and OpenAI, are warning organizations to adopt quantum-proof encryption immediately. This comes after new discoveries made by AI labs affected some of the encryption in use today…</p>
+    <div class="meta"><span>The Rundown AI</span><span>1.25× speed</span></div>
+  </div>
+</body></html>

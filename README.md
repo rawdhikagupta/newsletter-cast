@@ -1,3 +1,5 @@
+<img src="assets/logo.png" alt="" width="96" align="left">
+
 # newsletter-cast
 
 [![test](https://github.com/rawdhikagupta/newsletter-cast/actions/workflows/test.yml/badge.svg)](https://github.com/rawdhikagupta/newsletter-cast/actions/workflows/test.yml)
@@ -5,6 +7,8 @@
 Your newsletters, read aloud by your Google Home every morning.
 
 `newsletter-cast` pulls the last day's newsletters from your inbox over IMAP, has Claude turn them into a three-minute spoken briefing, and plays it on a Google Home / Nest speaker on your network.
+
+![newsletter-cast terminal output](assets/terminal.png)
 
 ```
 Inbox (IMAP) ──► newsletters ──► Claude ──► briefing text ──► gTTS ──► mp3 ──► Google Home
